@@ -1,0 +1,412 @@
+// College Syllabus Navigator - database schema
+// Department-agnostic: every academic entity hangs off Department -> Programme -> Regulation.
+// Content rows belong to a SyllabusVersion so that previous syllabus versions are kept
+// and only the version marked PUBLISHED is served to students.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Academic hierarchy
+// ---------------------------------------------------------------------------
+
+model Department {
+  id         String      @id @default(cuid())
+  name       String
+  shortName  String?
+  slug       String      @unique
+  programmes Programme[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Programme {
+  id           String       @id @default(cuid())
+  departmentId String
+  department   Department   @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  name         String
+  degree       String?
+  slug         String       @unique
+  regulations  Regulation[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([departmentId])
+}
+
+model Regulation {
+  id          String            @id @default(cuid())
+  programmeId String
+  programme   Programme         @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  year        Int
+  name        String
+  slug        String            @unique
+  semesters   Semester[]
+  versions    SyllabusVersion[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([programmeId, year])
+}
+
+model Semester {
+  id           String     @id @default(cuid())
+  regulationId String
+  regulation   Regulation @relation(fields: [regulationId], references: [id], onDelete: Cascade)
+  number       Int
+  name         String?
+  courses      Course[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([regulationId, number])
+}
+
+// ---------------------------------------------------------------------------
+// Versioning & ingestion
+// ---------------------------------------------------------------------------
+
+enum VersionStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+  FAILED
+}
+
+model SyllabusVersion {
+  id            String         @id @default(cuid())
+  regulationId  String
+  regulation    Regulation     @relation(fields: [regulationId], references: [id], onDelete: Cascade)
+  label         String
+  status        VersionStatus  @default(DRAFT)
+  sourceFile    String?
+  fileHash      String?
+  pageCount     Int?
+  notes         String?
+  publishedAt   DateTime?
+  archivedAt    DateTime?
+  courses       Course[]
+  ingestionJobs IngestionJob[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([regulationId, status])
+}
+
+enum IngestionStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model IngestionJob {
+  id                String          @id @default(cuid())
+  syllabusVersionId String
+  syllabusVersion   SyllabusVersion @relation(fields: [syllabusVersionId], references: [id], onDelete: Cascade)
+  status            IngestionStatus @default(QUEUED)
+  fileName          String
+  fileHash          String?
+  parserVersion     String?
+  normalizedJson    Json?
+  validationReport  Json?
+  errorMessage      String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime        @default(now())
+
+  @@index([syllabusVersionId])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Courses & syllabus content
+// ---------------------------------------------------------------------------
+
+enum CourseType {
+  THEORY
+  LABORATORY
+  LAB_INTEGRATED_THEORY
+  PROJECT_WORK
+  INTERNSHIP_PROJECT
+  CAPSTONE
+  OPEN_ELECTIVE
+  SKILL_DEVELOPMENT
+  SELF_LEARNING
+  HONOURS_ELECTIVE
+  MINOR_ELECTIVE
+  OTHER
+}
+
+enum CourseCategory {
+  BASIC_SCIENCE
+  HUMANITIES
+  ENGINEERING_SCIENCE_GENERAL
+  ENGINEERING_SCIENCE_PROGRAMME_CORE
+  ENGINEERING_SCIENCE_PROGRAMME_ELECTIVE
+  ENGINEERING_SCIENCE_EMERGING_TECH
+  SKILL_DEVELOPMENT
+  PROJECT
+  OTHER
+}
+
+model Course {
+  id                String          @id @default(cuid())
+  semesterId        String
+  semester          Semester        @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  syllabusVersionId String
+  syllabusVersion   SyllabusVersion @relation(fields: [syllabusVersionId], references: [id], onDelete: Cascade)
+  code              String?
+  title             String
+  slug              String
+  courseType        CourseType      @default(OTHER)
+  category          CourseCategory  @default(OTHER)
+  credits           Decimal         @default(0) @db.Decimal(4, 1)
+  lectureHours      Int             @default(0)
+  tutorialHours     Int             @default(0)
+  practicalHours    Int             @default(0)
+  contactPeriods    Int             @default(0)
+  hasDetail         Boolean         @default(false)
+  objectives        String?
+  units             Unit[]
+  markSchemes       MarkScheme[]
+  resources         Resource[]
+  activities        Activity[]
+  outcomes          CourseOutcome[]
+  chunks            ContentChunk[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([syllabusVersionId, semesterId, code])
+  @@unique([syllabusVersionId, slug])
+  @@index([slug])
+  @@index([semesterId])
+}
+
+enum UnitKind {
+  TOPIC
+  LAB
+  PROJECT
+  OTHER
+}
+
+model Unit {
+  id         String         @id @default(cuid())
+  courseId   String
+  course     Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  ordinal    Int
+  title      String
+  slug       String
+  content    String?
+  language   String         @default("en")
+  kind       UnitKind       @default(TOPIC)
+  topics     Topic[]
+  resources  Resource[]
+  activities Activity[]
+  chunks     ContentChunk[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([courseId, ordinal])
+  @@index([courseId])
+}
+
+model Topic {
+  id         String         @id @default(cuid())
+  unitId     String
+  unit       Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  ordinal    Int
+  title      String
+  slug       String
+  content    String?
+  resources  Resource[]
+  activities Activity[]
+  chunks     ContentChunk[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([unitId, ordinal])
+  @@index([unitId])
+}
+
+// ---------------------------------------------------------------------------
+// Marks
+// ---------------------------------------------------------------------------
+
+model MarkScheme {
+  id          String          @id @default(cuid())
+  courseId    String
+  course      Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  components  MarkComponent[]
+  createdAt   DateTime        @default(now())
+
+  @@unique([courseId, name])
+}
+
+model MarkComponent {
+  id           String          @id @default(cuid())
+  markSchemeId String
+  markScheme   MarkScheme      @relation(fields: [markSchemeId], references: [id], onDelete: Cascade)
+  parentId     String?
+  parent       MarkComponent?  @relation("ComponentTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children     MarkComponent[] @relation("ComponentTree")
+  name         String
+  maxMarks     Decimal?        @db.Decimal(6, 2)
+  weightage    Decimal?        @db.Decimal(5, 2)
+  position     Int             @default(0)
+
+  @@index([markSchemeId])
+  @@index([parentId])
+}
+
+// ---------------------------------------------------------------------------
+// Learning resources, activities, outcomes
+// ---------------------------------------------------------------------------
+
+enum ResourceKind {
+  BOOK
+  LINK
+  OTHER
+}
+
+model Resource {
+  id       String       @id @default(cuid())
+  courseId String?
+  course   Course?      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  unitId   String?
+  unit     Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  topicId  String?
+  topic    Topic?       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  kind     ResourceKind
+  title    String
+  url      String?
+  authors  String?
+  edition  String?
+  note     String?
+  position Int          @default(0)
+
+  @@index([courseId])
+  @@index([unitId])
+  @@index([topicId])
+}
+
+enum ActivityKind {
+  ACTIVITY
+  SUGGESTED_ACTIVITY
+  PRACTICAL
+  MANDATED_ACTIVITY
+  OTHER
+}
+
+model Activity {
+  id          String       @id @default(cuid())
+  courseId    String?
+  course      Course?      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  unitId      String?
+  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?       @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  kind        ActivityKind @default(ACTIVITY)
+  title       String?
+  description String
+  marks       Decimal?     @db.Decimal(6, 2)
+  position    Int          @default(0)
+
+  @@index([courseId])
+  @@index([unitId])
+  @@index([topicId])
+}
+
+enum OutcomeType {
+  PO
+  PSO
+}
+
+model CourseOutcome {
+  id          String           @id @default(cuid())
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  code        String
+  description String
+  position    Int              @default(0)
+  mappings    OutcomeMapping[]
+
+  @@unique([courseId, code])
+}
+
+model OutcomeMapping {
+  id              String        @id @default(cuid())
+  courseOutcomeId String
+  courseOutcome   CourseOutcome @relation(fields: [courseOutcomeId], references: [id], onDelete: Cascade)
+  outcomeType     OutcomeType
+  outcomeCode     String
+  weight          Int?
+
+  @@unique([courseOutcomeId, outcomeType, outcomeCode])
+}
+
+// ---------------------------------------------------------------------------
+// AI layer (RAG chunks, answer cache) - admin-only auth users
+// ---------------------------------------------------------------------------
+
+model ContentChunk {
+  id         String                      @id @default(cuid())
+  courseId   String?
+  course     Course?                     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  unitId     String?
+  unit       Unit?                       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  topicId    String?
+  topic      Topic?                      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  content    String
+  tokenCount Int?
+  metadata   Json?
+  // pgvector column; queried through $queryRaw only.
+  embedding  Unsupported("vector(384)")?
+  createdAt  DateTime                    @default(now())
+
+  @@index([courseId])
+  @@index([unitId])
+  @@index([topicId])
+}
+
+model AiAnswerCache {
+  id         String    @id @default(cuid())
+  cacheKey   String    @unique
+  question   String
+  answer     String
+  citations  Json?
+  model      String
+  hitCount   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+}
+
+enum AdminRole {
+  ADMIN
+  SUPERADMIN
+}
+
+model AdminUser {
+  id        String    @id // Supabase Auth user id
+  email     String    @unique
+  role      AdminRole @default(ADMIN)
+  createdAt DateTime  @default(now())
+}
+
+// Sliding-window rate limiting for public AI endpoints (shared across instances).
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

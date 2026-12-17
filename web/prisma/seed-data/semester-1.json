@@ -1,0 +1,127 @@
+{
+  "semester": 1,
+  "source": "Page 2 of the official curriculum tables (Anna University, Regulations 2025)",
+  "courses": [
+    {
+      "code": "MA25C01",
+      "title": "Applied Calculus",
+      "courseType": "THEORY",
+      "category": "BASIC_SCIENCE",
+      "lecture": 3,
+      "tutorial": 1,
+      "practical": 0,
+      "contactPeriods": 4,
+      "credits": 4
+    },
+    {
+      "code": "EN25C01",
+      "title": "English Essentials – I",
+      "courseType": "THEORY",
+      "category": "HUMANITIES",
+      "lecture": 2,
+      "tutorial": 0,
+      "practical": 0,
+      "contactPeriods": 2,
+      "credits": 2
+    },
+    {
+      "code": "UC25H01",
+      "title": "தமிழர் மரபு / Heritage of Tamils",
+      "courseType": "THEORY",
+      "category": "HUMANITIES",
+      "lecture": 1,
+      "tutorial": 0,
+      "practical": 0,
+      "contactPeriods": 1,
+      "credits": 1
+    },
+    {
+      "code": "PH25C01",
+      "title": "Applied Physics – I",
+      "courseType": "LAB_INTEGRATED_THEORY",
+      "category": "BASIC_SCIENCE",
+      "lecture": 2,
+      "tutorial": 0,
+      "practical": 2,
+      "contactPeriods": 4,
+      "credits": 3
+    },
+    {
+      "code": "CY25C01",
+      "title": "Applied Chemistry – I",
+      "courseType": "LAB_INTEGRATED_THEORY",
+      "category": "BASIC_SCIENCE",
+      "lecture": 2,
+      "tutorial": 0,
+      "practical": 2,
+      "contactPeriods": 4,
+      "credits": 3
+    },
+    {
+      "code": "CS25C01",
+      "title": "Computer Programming: C",
+      "courseType": "LAB_INTEGRATED_THEORY",
+      "category": "ENGINEERING_SCIENCE_PROGRAMME_CORE",
+      "lecture": 2,
+      "tutorial": 0,
+      "practical": 2,
+      "contactPeriods": 4,
+      "credits": 3
+    },
+    {
+      "code": "CS25C03",
+      "title": "Essentials of Computing",
+      "courseType": "LAB_INTEGRATED_THEORY",
+      "category": "ENGINEERING_SCIENCE_PROGRAMME_CORE",
+      "lecture": 2,
+      "tutorial": 0,
+      "practical": 2,
+      "contactPeriods": 4,
+      "credits": 3
+    },
+    {
+      "code": "ME25C04",
+      "title": "Makerspace",
+      "courseType": "LABORATORY",
+      "category": "SKILL_DEVELOPMENT",
+      "lecture": 0,
+      "tutorial": 0,
+      "practical": 4,
+      "contactPeriods": 4,
+      "credits": 2
+    },
+    {
+      "code": "UC25A01",
+      "title": "Life Skills for Engineers – I",
+      "courseType": "OTHER",
+      "category": "HUMANITIES",
+      "lecture": 1,
+      "tutorial": 0,
+      "practical": 2,
+      "contactPeriods": 3,
+      "credits": 1
+    },
+    {
+      "code": "UC25A02",
+      "title": "Physical Education – I",
+      "courseType": "OTHER",
+      "category": "HUMANITIES",
+      "lecture": 0,
+      "tutorial": 0,
+      "practical": 4,
+      "contactPeriods": 4,
+      "credits": 1
+    },
+    {
+      "code": null,
+      "title": "NCC / NSS / NSO / YRC",
+      "courseType": "OTHER",
+      "category": "OTHER",
+      "lecture": 0,
+      "tutorial": 0,
+      "practical": 0,
+      "contactPeriods": 0,
+      "credits": 0
+    }
+  ]
+}
